@@ -81,6 +81,9 @@ const PrivacyPolicyEs: React.FC = () => (
           (aprobarlo cuando se revisan las cuentas, retirarlo o bloquearlo) y evitar abusos.
         </li>
         <li>
+          <strong>Último uso:</strong> la fecha y hora en que usaste CLAR por última vez, hasta que elimines la cuenta.
+        </li>
+        <li>
           <strong>Mensajes de «Escríbenos»:</strong> el tipo, el asunto y el texto, con tu nombre, tu email y el idioma
           de tu cuenta, y las respuestas de la administración. Si lo marcas, también la información técnica que ves
           antes de enviarlo (versión de CLAR, sistema, navegador, tipo de dispositivo, idioma y conexión). Para limitar
@@ -524,6 +527,9 @@ const PrivacyPolicyEn: React.FC<EnglishTextProps> = ({ onShowSpanish }) => (
           <strong>Access record:</strong> your name, email and photo, the status of your access and its dates and, if
           you request access, the message you write and the app language (to write to you in it). This data is used to
           manage access (approving it when accounts are reviewed, withdrawing or blocking it) and to prevent abuse.
+        </li>
+        <li>
+          <strong>Last use:</strong> the date and time you last used CLAR, until you delete your account.
         </li>
         <li>
           <strong>“Contact us” messages:</strong> the type, subject and text, with your name, your email and your
