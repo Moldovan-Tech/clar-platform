@@ -107,10 +107,12 @@ test('only the admin can set extra features, and deleting the account removes th
   // Una cuenta que no es administración no puede concederse nada
   expect((await callFunction('setFeatures', idToken, { uid, features: ['googleCalendar'] })).status).toBe(403);
   expect(await readDocument(`features/${uid}`)).toBeNull();
-  // Al eliminar la cuenta, sus funciones extra se borran con ella
+  // Al eliminar la cuenta, sus funciones extra y su último uso se borran con ella
+  await patchDocument(`activity/${uid}`, { lastUsedAt: { stringValue: new Date().toISOString() } });
   await patchDocument(`features/${uid}`, { granted: { arrayValue: { values: [{ stringValue: 'googleCalendar' }] } } });
   expect((await callFunction('forgetAccess', idToken, {})).status).toBe(200);
   expect(await readDocument(`features/${uid}`)).toBeNull();
+  expect(await readDocument(`activity/${uid}`)).toBeNull();
 });
 
 test('the admin has every extra feature in their account, switched off until they turn it on', async ({ page }) => {

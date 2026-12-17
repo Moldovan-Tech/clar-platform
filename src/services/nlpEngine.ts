@@ -1,4 +1,4 @@
-// Motor de sugerencias de área (TF-IDF y similitud del coseno), en el navegador
+// Motor de sugerencias de área (frecuencia de términos y similitud del coseno), en el navegador
 // Analiza el título y descripción de la tarea para sugerir automáticamente el área de la Rueda de la Vida
 
 import type { WheelArea, WheelCategory } from '../types';

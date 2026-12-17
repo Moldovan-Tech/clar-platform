@@ -81,6 +81,9 @@ const PrivacyPolicyEs: React.FC = () => (
           (aprobarlo cuando se revisan las cuentas, retirarlo o bloquearlo) y evitar abusos.
         </li>
         <li>
+          <strong>Último uso:</strong> la fecha y hora en que usaste CLAR por última vez, hasta que elimines la cuenta.
+        </li>
+        <li>
           <strong>Mensajes de «Escríbenos»:</strong> el tipo, el asunto y el texto, con tu nombre, tu email y el idioma
           de tu cuenta, y las respuestas de la administración. Si lo marcas, también la información técnica que ves
           antes de enviarlo (versión de CLAR, sistema, navegador, tipo de dispositivo, idioma y conexión). Para limitar
@@ -180,12 +183,12 @@ const PrivacyPolicyEs: React.FC = () => (
       <List>
         <li>Tú, desde cualquier dispositivo con tu cuenta.</li>
         <li>
-          Desde la app, la administración de CLAR (su titular) ve solo la lista de cuentas (nombre, email, foto y estado
-          de acceso), las funciones extra de cada cuenta y los mensajes de «Escríbenos»: las reglas de la base de datos
-          no le dejan leer tus tareas, metas, proyectos, evaluaciones, reuniones, correos ni borradores. Como
-          responsable del proyecto en Google Cloud, el titular podría acceder técnicamente a todos los datos desde la
-          consola; solo lo hará cuando sea imprescindible para mantener el servicio, resolver una incidencia o atender
-          una petición tuya.
+          Desde la app, la administración de CLAR (su titular) ve solo la lista de cuentas (nombre, email, foto, estado
+          de acceso y cuándo usó CLAR por última vez), las funciones extra de cada cuenta y los mensajes de
+          «Escríbenos»: las reglas de la base de datos no le dejan leer tus tareas, metas, proyectos, evaluaciones,
+          reuniones, correos ni borradores. Como responsable del proyecto en Google Cloud, el titular podría acceder
+          técnicamente a todos los datos desde la consola; solo lo hará cuando sea imprescindible para mantener el
+          servicio, resolver una incidencia o atender una petición tuya.
         </li>
         <li>
           Encargados del tratamiento, que tratan los datos solo para prestar su servicio: Google, con Firebase
@@ -526,6 +529,9 @@ const PrivacyPolicyEn: React.FC<EnglishTextProps> = ({ onShowSpanish }) => (
           manage access (approving it when accounts are reviewed, withdrawing or blocking it) and to prevent abuse.
         </li>
         <li>
+          <strong>Last use:</strong> the date and time you last used CLAR, until you delete your account.
+        </li>
+        <li>
           <strong>“Contact us” messages:</strong> the type, subject and text, with your name, your email and your
           account's language, and the administrator's replies. If you tick the box, also the technical information you
           see before sending (CLAR version, system, browser, device type, language and connection). To limit messages to
@@ -625,12 +631,12 @@ const PrivacyPolicyEn: React.FC<EnglishTextProps> = ({ onShowSpanish }) => (
       <List>
         <li>You, from any device with your account.</li>
         <li>
-          From the app, CLAR's administrator (its owner) only sees the list of accounts (name, email, photo and access
-          status), each account's extra features and the “Contact us” messages: the database rules do not let the
-          administrator read your tasks, goals, projects, assessments, meetings, emails or drafts. As the person
-          responsible for the project in Google Cloud, the owner could technically access all data from the console;
-          they will only do so when strictly necessary to maintain the service, resolve an incident or handle a request
-          from you.
+          From the app, CLAR's administrator (its owner) only sees the list of accounts (name, email, photo, access
+          status and when it last used CLAR), each account's extra features and the “Contact us” messages: the database
+          rules do not let the administrator read your tasks, goals, projects, assessments, meetings, emails or drafts.
+          As the person responsible for the project in Google Cloud, the owner could technically access all data from
+          the console; they will only do so when strictly necessary to maintain the service, resolve an incident or
+          handle a request from you.
         </li>
         <li>
           Processors, which process the data only to provide their service: Google, with Firebase (Authentication,

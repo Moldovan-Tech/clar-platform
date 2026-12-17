@@ -694,7 +694,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
   // (al cerrar la pestaña sí avisa el navegador: un borrador se guarda al cerrar el formulario)
   const requestClose = savesAsDraft ? closeForm : guard.requestClose;
 
-  // Sugerencia de área (TF-IDF, en el navegador) al salir de la descripción, si hay texto
+  // Sugerencia de área (en el navegador) al salir de la descripción, si hay texto
   const triggerNLPInference = () => {
     if (!description.trim() && !title.trim()) return;
     setNlpLoading(true);

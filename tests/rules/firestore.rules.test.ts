@@ -377,6 +377,28 @@ describe('firestore.rules', () => {
     await assertFails(setDoc(doc(admin, 'features/bruno'), { granted: ['googleCalendar'] }));
   });
 
+  it('lets only the admin read the last use of each account and the usage totals, and no client write them', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'admins/admin'), {
+        email: 'admin@example.com',
+        since: '2026-10-11T10:00:00.000Z'
+      });
+      await setDoc(doc(ctx.firestore(), 'activity/ana'), { lastUsedAt: '2026-12-16T10:00:00.000Z' });
+      await setDoc(doc(ctx.firestore(), 'usage/day-2026-12-16'), { accounts: 1 });
+    });
+    const ana = env.authenticatedContext('ana').firestore();
+    const admin = env.authenticatedContext('admin', { email: 'admin@example.com' }).firestore();
+
+    await assertSucceeds(getDocs(collection(admin, 'activity')));
+    await assertSucceeds(getDocs(collection(admin, 'usage')));
+    await assertFails(getDoc(doc(ana, 'activity/ana')));
+    await assertFails(getDocs(collection(ana, 'usage')));
+    await assertFails(setDoc(doc(ana, 'activity/ana'), { lastUsedAt: 'now' }));
+    await assertFails(setDoc(doc(admin, 'usage/day-2026-12-16'), { accounts: 100 }));
+    await assertFails(setDoc(doc(admin, 'activity/ana'), { lastUsedAt: 'now' }));
+    await assertFails(getDocs(collection(env.unauthenticatedContext().firestore(), 'usage')));
+  });
+
   it('lets an account read only the state of its Google Calendar connection, and nobody its permission', async () => {
     await env.withSecurityRulesDisabled(async (ctx) => {
       await setDoc(doc(ctx.firestore(), 'admins/admin'), {

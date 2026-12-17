@@ -125,6 +125,7 @@ import {
   type ReplyResult
 } from './services/feedbackApi';
 import { FirebaseError } from 'firebase/app';
+import { subscribeToActivity } from './services/usage';
 import { AccessibilityPanel } from './components/AccessibilityPanel';
 import { loadA11yPrefs } from './services/a11yPrefs';
 import { createCelebrations, type CelebrationTrigger } from './services/celebrations';
@@ -231,6 +232,7 @@ const m = messages(
     approvalFailed: 'No se pudo cambiar la aprobación de cuentas. Revisa tu conexión e inténtalo de nuevo.',
     featuresLoadFailed: 'No se pudieron cargar las funciones extra de las cuentas. Vuelve a cargar la página.',
     featuresSaved: 'Funciones extra guardadas.',
+    lastUsedLoadFailed: 'No se pudo cargar el último uso de cada cuenta.',
     featuresNoAccess: 'Esta cuenta ya no tiene acceso: no puede tener funciones extra.',
     featuresFailed: 'No se pudieron guardar las funciones extra. Revisa tu conexión e inténtalo de nuevo.',
     requestsLoadFailed: 'No se pudieron cargar las solicitudes de acceso.',
@@ -336,6 +338,7 @@ const m = messages(
     approvalFailed: "Couldn't change account approval. Check your connection and try again.",
     featuresLoadFailed: "Couldn't load the accounts' extra features. Reload the page.",
     featuresSaved: 'Extra features saved.',
+    lastUsedLoadFailed: "Couldn't load when each account last used CLAR.",
     featuresNoAccess: "This account no longer has access: it can't have extra features.",
     featuresFailed: "Couldn't save the extra features. Check your connection and try again.",
     requestsLoadFailed: "Couldn't load the access requests.",
@@ -568,6 +571,25 @@ export default function App({ user, services, isAdmin = false }: AppProps) {
     }
   };
 
+  // ÚLTIMO USO de cada cuenta (solo administración): si no se puede cargar, las solicitudes salen sin él
+  const [lastUsed, setLastUsed] = useState<Record<string, string> | null>(null);
+  const [lastUsedError, setLastUsedError] = useState<string | null>(null);
+  useEffect(() => {
+    if (!isAdmin) return;
+    return subscribeToActivity(
+      db,
+      (loaded) => {
+        setLastUsed(loaded);
+        setLastUsedError(null);
+      },
+      (e) => {
+        console.error('Error loading the last use of the accounts:', e);
+        setLastUsed(null);
+        setLastUsedError(m.lastUsedLoadFailed);
+      }
+    );
+  }, [db, isAdmin]);
+
   // MENSAJES DE CONTACTO (solo administración): los abiertos en vivo; los cerrados, bajo demanda en su vista
   const [feedbackTickets, setFeedbackTickets] = useState<FeedbackTicket[]>([]);
   const [feedbackError, setFeedbackError] = useState<string | null>(null);
@@ -578,6 +600,7 @@ export default function App({ user, services, isAdmin = false }: AppProps) {
     if (!isAdmin) {
       setAccessRequests([]);
       setAccountFeatures(null);
+      setLastUsed(null);
       setFeedbackTickets([]);
       setActiveTab((tab) => (tab === 'access' ? 'tasks' : tab));
     }
@@ -1671,9 +1694,10 @@ export default function App({ user, services, isAdmin = false }: AppProps) {
             {activeTab === 'access' && isAdmin && (
               <DeferredSection retry={AdminView.retry}>
                 <AdminView
+                  db={db}
                   requests={accessRequests}
                   currentUid={uid}
-                  accessError={accessError ?? featuresError}
+                  accessError={accessError ?? featuresError ?? lastUsedError}
                   onDecide={handleDecideAccess}
                   requestsSeenAt={requestsSeenAt}
                   onSeenRequests={markRequestsSeen}
@@ -1681,6 +1705,7 @@ export default function App({ user, services, isAdmin = false }: AppProps) {
                   onSetApprovalRequired={handleSetApprovalRequired}
                   features={accountFeatures}
                   onSetFeatures={handleSetFeatures}
+                  lastUsed={lastUsed}
                   tickets={feedbackTickets}
                   feedbackError={feedbackError}
                   onSetFeedbackStatus={handleSetFeedbackStatus}
@@ -1799,7 +1824,7 @@ export default function App({ user, services, isAdmin = false }: AppProps) {
           <SplashScreen version={__APP_VERSION__} autoDismissMs={1600} onFinish={() => setShowSplash(false)} />
         )}
 
-        {/* MODAL 1: CAPTURA DE TAREA CON ANALIZADOR SINTÁCTICO Y TF-IDF */}
+        {/* MODAL 1: CAPTURA DE TAREA CON ANALIZADOR SINTÁCTICO Y SUGERENCIA DE ÁREA */}
         <TaskModal
           isOpen={isTaskModalOpen}
           onClose={() => {

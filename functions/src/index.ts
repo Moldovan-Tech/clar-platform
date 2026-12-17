@@ -15,6 +15,9 @@ export { flushFeedbackNotices, replyToFeedback, submitFeedback } from './feedbac
 // Funciones extra que la administración activa a cada cuenta
 export { setFeatures } from './features';
 
+// Último uso de cada cuenta y totales de uso, para la administración
+export { recordUse } from './usage';
+
 // Sincronización con Google Calendar (función extra): conectar y desconectar, cada cambio de una tarea y la desconexión
 // al perder la función
 export {

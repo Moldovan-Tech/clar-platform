@@ -126,7 +126,7 @@ La lista completa y numerada de lo que hace la app, con sus requisitos no funcio
 
 ### 4. Motor de sugerencias
 
-- **Vectorización TF-IDF:** limpieza léxica y frecuencia de término ponderada por frecuencia inversa de documento, al salir del campo Descripción (en «Más opciones»).
+- **Vector de palabras (TF):** limpieza léxica y frecuencia de cada término, al salir del campo Descripción (en «Más opciones»).
 - **Similitud del coseno:** el vector resultante se compara con las áreas a la vista de la cuenta: las de partida con su vocabulario (más las palabras de su nombre si se renombraron) y las añadidas con las palabras de su nombre.
 - **Sugerencia de área:** «Sugerencia: ¿Vincular a Finanzas? (82 % de confianza)», con «Usar esta área», cuando la tarea no tiene meta y el texto se parece lo bastante a un área (similitud de al menos 0,12 o alguna palabra clave en común).
 - **Sugerencia de meta:** mientras se escribe el título, «Vincular a «meta»» propone la meta activa que más palabras comparte con él (`suggestGoal`).
@@ -294,6 +294,15 @@ La lista completa y numerada de lo que hace la app, con sus requisitos no funcio
 - **Calendario:** el .ics deja fuera las fechas saltadas con EXDATE, a la hora de inicio de la serie. La importación las admite (`skip`, días válidos, hasta 1.000, solo en fechas fijas).
 - **Pruebas:** `tests/unit/recurrence-skip.test.ts` y, en `agenda.spec.ts`, el estado de una repetición (Hecha con «Deshacer», En progreso), borrar solo una, esta y las siguientes, la repetición actual y la serie entera, y que sigue así al recargar.
 
+### Uso de la app, para la administración (1.7.0)
+
+- **Apuntar el uso** (`recordUse`, `functions/src/usage.ts`): la app la llama poco después de abrirse, al volver a ella y mientras está a la vista, como mucho una vez por hora en cada ventana o al empezar otro día (`useRecordUse`, desde `AccessGate`, solo con acceso). En una transacción guarda el último uso de la cuenta (`activity/{uid}`) y, si es el primero de ese día, semana, mes o año, suma uno a su contador (`usage/{periodo}`). No se guarda qué días entró cada cuenta: basta con comparar con su último uso (`newUsageIds`). La cuenta de administración no suma, y los periodos van en hora de España.
+- **Solicitudes** (`AccessAdminView`): cada cuenta con acceso lleva un círculo y su texto: verde, en las últimas 24 horas; amarillo, en la última semana; rojo, hace más; gris, sin datos.
+- **Pestaña «Uso»** (`UsageAdminView`): cuentas distintas por días (30), semanas (12), meses (12) y años (5), con los mismos datos en una tabla. No hay datos anteriores a la 1.7.0.
+- **Permisos:** solo lee los dos la administración y solo los escribe el servidor. Al eliminar la cuenta se borra su último uso; los totales se quedan.
+- **Documentación:** el motor de sugerencias usa frecuencia de términos (TF), no TF-IDF, como decía este README.
+- **Pruebas:** `usageLogic.test.ts` y `emulator/usage.test.ts` (Functions), `tests/unit/usage.test.ts` (también que la app y el servidor calculan los mismos periodos), las reglas y `tests/e2e/usage.spec.ts`.
+
 ---
 
 ## 🛠️ Stack Tecnológico
@@ -301,7 +310,7 @@ La lista completa y numerada de lo que hace la app, con sus requisitos no funcio
 | Capa                    | Tecnologías                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | :---------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Frontend**            | React 19, TypeScript, Vite, Tailwind CSS v4, Lucide Icons                                                                                                                                                                                                                                                                                                                                                                                         |
-| **Algoritmia**          | Motor TF-IDF & Cosine Similarity en TS, Parser sintáctico de verbos en español                                                                                                                                                                                                                                                                                                                                                                    |
+| **Algoritmia**          | Frecuencia de términos (TF) y similitud del coseno en TS, Parser sintáctico de verbos en español                                                                                                                                                                                                                                                                                                                                                  |
 | **Visualización**       | SVG interactivo polar / radar, Matemáticas polares de deformación poligonal                                                                                                                                                                                                                                                                                                                                                                       |
 | **Cuentas y datos**     | Firebase Authentication (Google y email con contraseña) y Cloud Firestore (`europe-west1`) con caché persistente: funciona sin conexión y sincroniza entre dispositivos                                                                                                                                                                                                                                                                           |
 | **Hosting y funciones** | Firebase Hosting (SPA, en https://clar.life) y Cloud Functions for Firebase 2.ª gen (`europe-west1`): funciones invocables de acceso, contacto y registro de dispositivos para las alarmas push, el trigger `queueTaskAlarm` y la función programada `sendDueAlarms` (Firebase Cloud Messaging), con avisos por email (SMTP de IONOS, con nodemailer), y la función HTTP `api`, que solo sirve `/.well-known/assetlinks.json` para la APK Android |
@@ -566,6 +575,7 @@ El repositorio utiliza `package-lock.json` (en la raíz, en `functions/` y en `t
 │   │   ├── features.ts          # setFeatures: funciones extra de cada cuenta (solo la administración)
 │   │   ├── featuresLogic.ts     # Catálogo de funciones extra y validación de lo que pide la administración
 │   │   ├── featuresCleanup.ts   # Documento de las funciones extra de una cuenta y su borrado al eliminarla
+│   │   ├── usage.ts · usageLogic.ts · usageCleanup.ts # recordUse: último uso de cada cuenta y totales por periodo
 │   │   ├── feedback.ts          # submitFeedback y replyToFeedback (mensajes de contacto y sus respuestas)
 │   │   ├── feedbackLogic.ts     # Validación, límite por hora y correos del contacto
 │   │   ├── feedbackCleanup.ts   # Borrado de los mensajes al eliminar la cuenta
@@ -594,6 +604,7 @@ El repositorio utiliza `package-lock.json` (en la raíz, en `functions/` y en `t
 │   │   ├── useAreas.ts          # Áreas de la Rueda de la cuenta (contexto de React)
 │   │   ├── useMediaQuery.ts     # Tamaño de pantalla (móvil o no)
 │   │   ├── useNow.ts            # Reloj por minutos para plazos y prioridad efectiva
+│   │   ├── useRecordUse.ts      # Apuntar el uso de la app, como mucho una vez por hora
 │   │   ├── useReauthMethods.ts  # Cómo confirmar con un inicio de sesión reciente (el método de esta sesión primero)
 │   │   ├── useAccountLanguage.ts # Idioma guardado en la cuenta, al abrir con el perfil confirmado
 │   │   ├── useAppUpdate.ts      # Comprobar si hay versión nueva con la app abierta
@@ -605,6 +616,7 @@ El repositorio utiliza `package-lock.json` (en la raíz, en `functions/` y en `t
 │   │   ├── repository.ts        # Lectura en tiempo real y escritura de los datos de cada cuenta
 │   │   ├── access.ts            # Solicitudes de acceso, modo de aprobación y llamadas a las Cloud Functions
 │   │   ├── features.ts          # Funciones extra: catálogo, las de la cuenta y las de todas (administración)
+│   │   ├── usage.ts             # Uso de la app: apuntarlo, último uso de cada cuenta y series de las gráficas
 │   │   ├── googleCalendar.ts    # Conectar Google Calendar (ventana de Google con PKCE) y estado de la conexión
 │   │   ├── releaseNotes.ts      # Novedades de cada versión y cuándo se muestran
 │   │   ├── appUpdate.ts         # Versión nueva: compara /version.json con la cargada
@@ -634,7 +646,7 @@ El repositorio utiliza `package-lock.json` (en la raíz, en `functions/` y en `t
 │   │   ├── a11yPrefs.ts         # Preferencias del panel de accesibilidad
 │   │   ├── celebrations.ts      # Celebraciones: cuándo, mensajes y elección sin repetir
 │   │   ├── legal.ts             # Textos legales: rutas, titular, edad mínima y fecha de la versión
-│   │   ├── nlpEngine.ts         # Motor TF-IDF y Similitud del Coseno
+│   │   ├── nlpEngine.ts         # Frecuencia de términos y similitud del coseno
 │   │   ├── syntaxAnalyzer.ts    # Analizador de verbos de acción física
 │   │   └── localData.ts         # Importación de los datos de la versión sin cuentas (localStorage)
 │   └── components/
@@ -655,7 +667,7 @@ El repositorio utiliza `package-lock.json` (en la raíz, en `functions/` y en `t
 │       ├── AgendaView.tsx       # Agenda semanal y por días
 │       ├── LoginScreen.tsx · EmailAuthForm.tsx · EmailVerificationScreen.tsx # Inicio de sesión (Google o email)
 │       ├── AccessRequestScreen.tsx # Solicitud de acceso, su estado y los datos de la cuenta
-│       ├── AdminView.tsx · AccessAdminView.tsx · FeedbackAdminView.tsx # Administración: solicitudes y mensajes
+│       ├── AdminView.tsx · AccessAdminView.tsx · FeedbackAdminView.tsx · UsageAdminView.tsx # Administración: solicitudes, mensajes y uso
 │       ├── FeedbackDialog.tsx   # «Escríbenos»
 │       ├── AccountMenu.tsx · AccessibilityPanel.tsx · DeleteAccountPanel.tsx
 │       ├── LanguageSelector.tsx # «Español / English»
@@ -685,7 +697,7 @@ El repositorio utiliza `package-lock.json` (en la raíz, en `functions/` y en `t
 ## 🧱 Arquitectura y modelo de datos
 
 - **Sin servidor propio:** la SPA (React) habla directamente con Firebase: Authentication para las cuentas y Cloud Firestore (`europe-west1`) para los datos, con caché persistente para funcionar sin conexión y sincronizar entre dispositivos y pestañas. Las reglas de Firestore (`firestore.rules`) son la frontera de seguridad: cada cuenta solo lee y escribe lo suyo.
-- **Cloud Functions invocables** (2.ª gen, `europe-west1`) para lo que no puede hacer el navegador: los accesos (`syncAccess`, `requestAccess`, `setAccess`, `setAccessMode`, `forgetAccess`, `revokeSessions`) el contacto (`submitFeedback`, `replyToFeedback`), con los avisos por email (SMTP de IONOS), y las notificaciones push de las alarmas (`registerPushDevice` y `unregisterPushDevice`, el trigger `queueTaskAlarm` sobre las tareas y `sendDueAlarms`, programada cada minuto; `functions/src/push.ts`), las funciones extra (`setFeatures`) y la sincronización con Google Calendar (`connectGoogleCalendar`, `disconnectGoogleCalendar` y los triggers `syncTaskCalendar`, `calendarFeatureChanged` y `calendarPrefChanged`; `functions/src/calendarSync.ts`). La función HTTP `api` solo sirve `/.well-known/assetlinks.json` para la APK Android.
+- **Cloud Functions invocables** (2.ª gen, `europe-west1`) para lo que no puede hacer el navegador: los accesos (`syncAccess`, `requestAccess`, `setAccess`, `setAccessMode`, `forgetAccess`, `revokeSessions`) el contacto (`submitFeedback`, `replyToFeedback`), con los avisos por email (SMTP de IONOS), y las notificaciones push de las alarmas (`registerPushDevice` y `unregisterPushDevice`, el trigger `queueTaskAlarm` sobre las tareas y `sendDueAlarms`, programada cada minuto; `functions/src/push.ts`), las funciones extra (`setFeatures`), el uso de la app (`recordUse`) y la sincronización con Google Calendar (`connectGoogleCalendar`, `disconnectGoogleCalendar` y los triggers `syncTaskCalendar`, `calendarFeatureChanged` y `calendarPrefChanged`; `functions/src/calendarSync.ts`). La función HTTP `api` solo sirve `/.well-known/assetlinks.json` para la APK Android.
 - **En el navegador:** las sugerencias de área y de meta, el Top 10, las alarmas, las estadísticas, las descargas y los archivos de calendario.
 
 **Modelo de datos (Firestore).** Los tipos están en `src/types/index.ts`.
@@ -700,6 +712,7 @@ El repositorio utiliza `package-lock.json` (en la raíz, en `functions/` y en `t
 | `access/{uid}` · `admins/{uid}` · `settings/access` · `blocked_emails` | Solicitudes y estado del acceso, marca de administración, modo de aprobación y emails bloqueados                                                                                                                                | Cloud Functions  |
 | `calendar_tokens/{uid}` · `calendar_status/{uid}`                      | Conexión con Google Calendar: el permiso de Google cifrado, el calendario y la zona horaria; y el estado que ve la cuenta (`calendar_status`, solo lo lee ella)                                                                 | Cloud Functions  |
 | `features/{uid}`                                                       | Funciones extra que la administración ha activado a la cuenta (`granted`)                                                                                                                                                       | Cloud Functions  |
+| `activity/{uid}` · `usage/{periodo}`                                   | Último uso de cada cuenta, y cuántas cuentas distintas usaron la app cada día, semana, mes y año (solo los lee la administración)                                                                                               | Cloud Functions  |
 | `feedback_tickets` · `feedback_limits`                                 | Mensajes de «Escríbenos» con sus respuestas, y su límite por hora                                                                                                                                                               | Cloud Functions  |
 | `push_devices/{uid}` · `push_tokens` · `alarm_queue` · `alarm_sent`    | Tokens de FCM y zona horaria de cada dispositivo, de qué cuenta es cada token, la próxima alarma por enviar de cada tarea y la última enviada                                                                                   | Cloud Functions  |
 

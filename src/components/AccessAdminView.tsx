@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Ban, Check, Sparkles, UserX, X } from 'lucide-react';
 import type { AccessRequest, DecisionStatus } from '../services/access';
 import { EXTRA_FEATURES, type FeatureId } from '../services/features';
+import { activityLevel, lastUseLabel, type ActivityLevel } from '../services/usage';
+import { useNow } from '../hooks/useNow';
 import { LOCALE_TAG, messages } from '../i18n/locale';
 
 interface AccessAdminViewProps {
@@ -18,6 +20,8 @@ interface AccessAdminViewProps {
   // cambiarlas; devuelve si se guardaron
   features: Record<string, FeatureId[]> | null;
   onSetFeatures: (uid: string, features: FeatureId[]) => Promise<boolean>;
+  // Último uso de cada cuenta, por uid (null mientras se carga o si no se pudo cargar: no se muestra)
+  lastUsed: Record<string, string> | null;
 }
 
 const dateFormat = new Intl.DateTimeFormat(LOCALE_TAG, {
@@ -52,6 +56,8 @@ const m = messages<{
   featuresHelp: string;
   saving: string;
   save: string;
+  activityLegend: string;
+  activity: Record<ActivityLevel, string>;
 }>(
   {
     groups: {
@@ -97,7 +103,14 @@ const m = messages<{
     featuresOf: (who) => `Funciones extra de ${who}`,
     featuresHelp: 'Se activan para esta cuenta en cuanto las guardas; para quitarlas, desmárcalas y guarda.',
     saving: 'Guardando…',
-    save: 'Guardar'
+    save: 'Guardar',
+    activityLegend: 'Último uso de CLAR',
+    activity: {
+      recent: 'Últimas 24 horas',
+      week: 'Última semana',
+      older: 'Hace más de una semana',
+      unknown: 'Sin datos'
+    }
   },
   {
     groups: {
@@ -143,7 +156,14 @@ const m = messages<{
     featuresOf: (who) => `Extra features for ${who}`,
     featuresHelp: 'They turn on for this account as soon as you save them; to remove them, uncheck them and save.',
     saving: 'Saving…',
-    save: 'Save'
+    save: 'Save',
+    activityLegend: 'Last use of CLAR',
+    activity: {
+      recent: 'Last 24 hours',
+      week: 'Last week',
+      older: 'Over a week ago',
+      unknown: 'No data'
+    }
   }
 );
 
@@ -206,6 +226,22 @@ const ACTIONS: Record<
   ]
 };
 
+// Siempre al lado de un texto que dice lo mismo
+const ACTIVITY_DOT: Record<ActivityLevel, string> = {
+  recent: 'bg-emerald-500',
+  week: 'bg-amber-400',
+  older: 'bg-red-500',
+  unknown: 'bg-slate-300'
+};
+const ActivityDot: React.FC<{ level: ActivityLevel }> = ({ level }) => (
+  <span
+    aria-hidden="true"
+    data-activity={level}
+    className={`h-2.5 w-2.5 shrink-0 rounded-full ${ACTIVITY_DOT[level]}`}
+  />
+);
+const ACTIVITY_LEVELS: ActivityLevel[] = ['recent', 'week', 'older', 'unknown'];
+
 const STATUS_LABEL: Record<AccessRequest['status'], string> = m.status;
 
 // Solo para la administración: decide quién puede usar la app
@@ -218,8 +254,10 @@ export const AccessAdminView: React.FC<AccessAdminViewProps> = ({
   approvalRequired,
   onSetApprovalRequired,
   features,
-  onSetFeatures
+  onSetFeatures,
+  lastUsed
 }) => {
+  const now = useNow();
   const [busyUid, setBusyUid] = useState<string | null>(null);
   // Las funciones extra de una cuenta con acceso, mientras se eligen (una cuenta a la vez). Si la cuenta pierde el
   // acceso, se descarta lo elegido: al volver a aprobarla empieza sin ninguna
@@ -371,6 +409,16 @@ export const AccessAdminView: React.FC<AccessAdminViewProps> = ({
             <h3 id={id} className="text-xs font-bold tracking-wider text-slate-700 uppercase">
               {title} ({items.length})
             </h3>
+            {id === 'access-approved' && lastUsed && items.length > 0 && (
+              <ul aria-label={m.activityLegend} className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-600">
+                {ACTIVITY_LEVELS.map((level) => (
+                  <li key={level} className="flex items-center gap-1.5">
+                    <ActivityDot level={level} />
+                    {m.activity[level]}
+                  </li>
+                ))}
+              </ul>
+            )}
             {items.length === 0 ? (
               <p className="text-xs text-slate-500">{empty}</p>
             ) : (
@@ -423,6 +471,12 @@ export const AccessAdminView: React.FC<AccessAdminViewProps> = ({
                                 request.status !== 'pending' &&
                                 `${m.decidedOn}${dateFormat.format(new Date(request.decidedAt))}`}
                             </p>
+                            {request.status === 'approved' && lastUsed && (
+                              <p className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-700">
+                                <ActivityDot level={activityLevel(lastUsed[request.uid], now)} />
+                                {lastUseLabel(lastUsed[request.uid], now)}
+                              </p>
+                            )}
                             {request.message && (
                               <blockquote className="mt-1 rounded-r-lg border-l-4 border-slate-300 bg-slate-50 px-3 py-2 text-xs break-words whitespace-pre-wrap text-slate-700">
                                 {request.message}
