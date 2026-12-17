@@ -39,6 +39,15 @@ service cloud.firestore {
       allow read: if isOwner(uid) || isAdmin();
     }
 
+    // Uso de la app: el último uso de cada cuenta y cuántas la usaron cada día, semana, mes y año. Los escribe la Cloud
+    // Function recordUse y solo los lee la administración.
+    match /activity/{uid} {
+      allow read: if isAdmin();
+    }
+    match /usage/{period} {
+      allow read: if isAdmin();
+    }
+
     // Sincronización con Google Calendar: el estado de la conexión lo escribe el servidor y solo lo lee la propia
     // cuenta. El permiso de Google (cifrado, en calendar_tokens) no lo lee nadie desde la app, tampoco su dueño.
     match /calendar_status/{uid} {

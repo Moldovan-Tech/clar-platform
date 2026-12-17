@@ -8,6 +8,7 @@ import { FeedbackDialog } from './components/FeedbackDialog';
 import { EmailVerificationScreen } from './components/EmailVerificationScreen';
 import { needsEmailVerification } from './services/auth';
 import { useReauthMethods } from './hooks/useReauthMethods';
+import { useRecordUse } from './hooks/useRecordUse';
 import {
   requestAccess,
   subscribeToIsAdmin,
@@ -70,6 +71,7 @@ export const AccessGate: React.FC<AccessGateProps> = ({ user, services }) => {
   const reauthMethods = useReauthMethods(user);
   const effectiveStatus = status === 'unknown' ? checkedStatus : status;
   const isApproved = effectiveStatus === 'approved';
+  useRecordUse(services.functions, user.uid, isApproved);
 
   useEffect(() => subscribeToOwnAccess(services.db, user.uid, setStatus), [services.db, user.uid]);
   useEffect(() => subscribeToIsAdmin(services.db, user.uid, setIsAdmin), [services.db, user.uid]);

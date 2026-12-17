@@ -357,6 +357,9 @@ test('admin access tab', async ({ page }) => {
   await page.getByRole('button', { name: /^Administración/ }).click();
   await expect(page.getByRole('heading', { name: 'Administración' })).toBeVisible();
   await expectNoViolations(page, 'accesos');
+  await page.getByRole('button', { name: 'Uso', exact: true }).click();
+  await page.getByText('Ver los datos en una tabla').click();
+  await expectNoViolations(page, 'uso de CLAR');
 });
 
 test('extra features: the panel of an account and the switches of the admin', async ({ page, browser }) => {

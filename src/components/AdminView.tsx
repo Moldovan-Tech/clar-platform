@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { UserCheck } from 'lucide-react';
+import type { Firestore } from 'firebase/firestore';
 import type { AccessRequest, DecisionStatus } from '../services/access';
 import type { FeatureId } from '../services/features';
 import type { ClosedFeedbackPage, FeedbackStatus, FeedbackTicket, ReplyResult } from '../services/feedbackApi';
 import { AccessAdminView } from './AccessAdminView';
 import { FeedbackAdminView } from './FeedbackAdminView';
+import { UsageAdminView } from './UsageAdminView';
 import { adminAlerts } from '../services/adminAlerts';
 import { messages } from '../i18n/locale';
 
@@ -14,6 +16,7 @@ const m = messages(
     section: 'Apartado',
     requests: 'Solicitudes',
     messages: 'Mensajes',
+    usage: 'Uso',
     pending: (n: number) => `${n} ${n === 1 ? 'pendiente' : 'pendientes'}`,
     newAccounts: (n: number) => `${n} ${n === 1 ? 'cuenta nueva' : 'cuentas nuevas'}`,
     unread: (n: number) => `${n} ${n === 1 ? 'nuevo' : 'nuevos'}`
@@ -23,6 +26,7 @@ const m = messages(
     section: 'Section',
     requests: 'Requests',
     messages: 'Messages',
+    usage: 'Usage',
     pending: (n) => `${n} pending`,
     newAccounts: (n) => `${n} ${n === 1 ? 'new account' : 'new accounts'}`,
     unread: (n) => `${n} new`
@@ -30,6 +34,7 @@ const m = messages(
 );
 
 interface AdminViewProps {
+  db: Firestore;
   requests: AccessRequest[];
   currentUid: string;
   accessError: string | null;
@@ -41,6 +46,8 @@ interface AdminViewProps {
   onSetApprovalRequired: (approvalRequired: boolean) => Promise<void>;
   features: Record<string, FeatureId[]> | null;
   onSetFeatures: (uid: string, features: FeatureId[]) => Promise<boolean>;
+  // Último uso de cada cuenta, por uid (null mientras se carga o si no se pudo cargar)
+  lastUsed: Record<string, string> | null;
   tickets: FeedbackTicket[];
   feedbackError: string | null;
   onSetFeedbackStatus: (ticket: FeedbackTicket, status: FeedbackStatus) => Promise<boolean>;
@@ -48,10 +55,11 @@ interface AdminViewProps {
   loadClosedFeedback: (cursor: ClosedFeedbackPage['cursor']) => Promise<ClosedFeedbackPage>;
 }
 
-type Panel = 'requests' | 'messages';
+type Panel = 'requests' | 'messages' | 'usage';
 
-// Administración: solicitudes de acceso y mensajes de contacto
+// Administración: solicitudes de acceso, mensajes de contacto y uso de la app
 export const AdminView: React.FC<AdminViewProps> = ({
+  db,
   requests,
   currentUid,
   accessError,
@@ -62,6 +70,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
   onSetApprovalRequired,
   features,
   onSetFeatures,
+  lastUsed,
   tickets,
   feedbackError,
   onSetFeedbackStatus,
@@ -81,7 +90,8 @@ export const AdminView: React.FC<AdminViewProps> = ({
     .join(', ');
   const options: { value: Panel; label: string; count: number; countLabel: string }[] = [
     { value: 'requests', label: m.requests, count: pending + newAccounts, countLabel: requestsLabel },
-    { value: 'messages', label: m.messages, count: unread, countLabel: m.unread(unread) }
+    { value: 'messages', label: m.messages, count: unread, countLabel: m.unread(unread) },
+    { value: 'usage', label: m.usage, count: 0, countLabel: '' }
   ];
 
   return (
@@ -125,7 +135,10 @@ export const AdminView: React.FC<AdminViewProps> = ({
           onSetApprovalRequired={onSetApprovalRequired}
           features={features}
           onSetFeatures={onSetFeatures}
+          lastUsed={lastUsed}
         />
+      ) : panel === 'usage' ? (
+        <UsageAdminView db={db} />
       ) : (
         <FeedbackAdminView
           tickets={tickets}

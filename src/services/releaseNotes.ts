@@ -24,6 +24,22 @@ const released = (year: number, month: number) => monthFormat.format(Date.UTC(ye
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '1.7.0',
+    month: released(2026, 12),
+    changes: [
+      messages(
+        {
+          title: 'Cuánto se usa CLAR',
+          text: 'La administración ve ahora cuándo usó CLAR cada cuenta por última vez, y cuántas cuentas la usan por días, semanas, meses y años. No ve qué haces en la app: tus tareas, metas y evaluaciones siguen siendo solo tuyas.'
+        },
+        {
+          title: 'How much CLAR is used',
+          text: "The admin can now see when each account last used CLAR, and how many accounts use it by day, week, month and year. They can't see what you do in the app: your tasks, goals and evaluations are still only yours."
+        }
+      )
+    ]
+  },
+  {
     version: '1.6.0',
     month: released(2026, 11),
     changes: [

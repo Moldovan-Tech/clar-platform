@@ -1,9 +1,9 @@
 # Requisitos del sistema — CLAR
 
-- **Versión:** 1.6.0
-- **Última revisión:** 2026-11-25
+- **Versión:** 1.7.0
+- **Última revisión:** 2026-12-16
 
-Este documento describe qué hace CLAR en la versión 1.6.0: sus requisitos funcionales y no funcionales tal como están implementados en el código de esta versión (la SPA de `src/`, las Cloud Functions de `functions/src/`, las reglas de Firestore, la configuración de Firebase Hosting y las pruebas). No recoge planes ni funciones futuras. Donde el README y el código no coinciden, manda el código.
+Este documento describe qué hace CLAR en la versión 1.7.0: sus requisitos funcionales y no funcionales tal como están implementados en el código de esta versión (la SPA de `src/`, las Cloud Functions de `functions/src/`, las reglas de Firestore, la configuración de Firebase Hosting y las pruebas). No recoge planes ni funciones futuras. Donde el README y el código no coinciden, manda el código.
 
 **Convenciones.** RF: requisito funcional. RNF: requisito no funcional. Los identificadores son estables: un requisito nuevo toma el siguiente número libre de su sección y uno retirado no se reutiliza. Los textos entre «» son etiquetas de la interfaz. «Origen» señala los archivos principales de cada sección.
 
@@ -322,10 +322,10 @@ Origen: `src/AuthGate.tsx`, `src/AccessGate.tsx`, `src/services/auth.ts`, `src/s
 
 ### 1.11 Administración (RF-ADM)
 
-Origen: `src/components/AdminView.tsx`, `src/components/AccessAdminView.tsx`, `src/components/FeedbackAdminView.tsx`, `src/services/adminAlerts.ts`, `src/services/features.ts`, `functions/src/access.ts`, `functions/src/accessLogic.ts`, `functions/src/features.ts`, `functions/src/featuresLogic.ts`, `functions/src/feedback.ts`.
+Origen: `src/components/AdminView.tsx`, `src/components/AccessAdminView.tsx`, `src/components/FeedbackAdminView.tsx`, `src/services/adminAlerts.ts`, `src/services/features.ts`, `src/components/UsageAdminView.tsx`, `src/services/usage.ts`, `src/hooks/useRecordUse.ts`, `functions/src/usage.ts`, `functions/src/usageLogic.ts`, `functions/src/access.ts`, `functions/src/accessLogic.ts`, `functions/src/features.ts`, `functions/src/featuresLogic.ts`, `functions/src/feedback.ts`.
 
 - **RF-ADM-01.** La cuenta de la persona administradora se aprueba sola al entrar, siempre que su email esté verificado. Si cambia el email configurado, la marca de la cuenta anterior se borra la próxima vez que alguien entra en la app o la administración actúa.
-- **RF-ADM-02.** «Administración» tiene dos pestañas: «Solicitudes» y «Mensajes».
+- **RF-ADM-02.** «Administración» tiene tres pestañas: «Solicitudes», «Mensajes» y «Uso».
 - **RF-ADM-03.** «Aprobación obligatoria» activa o desactiva la aprobación de cuentas. Sin configuración guardada, está activada.
 - **RF-ADM-04.** Desactivarla pide confirmación y aprueba las solicitudes pendientes cuyo email no esté bloqueado. Cada persona aprobada recibe su email, y un aviso dice cuántas se aprobaron.
 - **RF-ADM-05.** Con la aprobación desactivada, una cuenta nueva o pendiente con el email confirmado entra sola. Las rechazadas, retiradas y bloqueadas siguen igual: si vuelven a pedir acceso (pasado un día), la solicitud queda pendiente de la persona administradora. Volver a activar la aprobación no quita el acceso a las cuentas que entraron mientras estaba desactivada.
@@ -346,6 +346,9 @@ Origen: `src/components/AdminView.tsx`, `src/components/AccessAdminView.tsx`, `s
 - **RF-ADM-20.** Una función extra está en uso para la cuenta desde que se guarda, sin que tenga que activarla, y deja de estarlo al desmarcarla. La cuenta lo ve en su menú al momento.
 - **RF-ADM-21.** El servidor solo guarda funciones del catálogo, sin repetir, para una cuenta con el acceso aprobado (en la misma transacción que lo comprueba). La persona administradora no puede cambiar las suyas por esta vía: las enciende en su cuenta (RF-CUE-30).
 - **RF-ADM-22.** Retirar el acceso, rechazar o bloquear una cuenta borra sus funciones extra en la misma transacción que cambia su acceso, también cuando queda bloqueada por su email al entrar o al pedir acceso: si se vuelve a aprobar, empieza sin ninguna. Una cuenta sin funciones no tiene documento. El catálogo está en el código, con los mismos identificadores en la app y en el servidor.
+- **RF-ADM-23.** En «Solicitudes», cada cuenta con acceso muestra cuándo usó CLAR por última vez, con un círculo y un texto: verde, en las últimas 24 horas; amarillo, en la última semana; rojo, hace más de una semana; gris, «Sin datos de uso». Se actualiza en vivo.
+- **RF-ADM-24.** «Uso» muestra una gráfica con cuántas cuentas distintas usaron CLAR por días (los últimos 30), semanas (12, de lunes a domingo), meses (12) y años (5), con el periodo actual destacado en número y los mismos datos en una tabla. Los periodos van en hora de España y la cuenta de administración no suma. No hay datos anteriores a la 1.7.0. Sin conexión, avisa de que no hay datos en vez de mostrar ceros o, si los hay guardados en el dispositivo, de que están sin confirmar.
+- **RF-ADM-25.** El uso se apunta unos segundos después de abrir la app, al volver a ella y mientras está a la vista, con conexión y con el acceso aprobado, como mucho una vez por hora en cada ventana y cada cinco minutos por cuenta, salvo que haya empezado otro día. El servidor guarda solo el último uso de cada cuenta y un contador por periodo, sin qué cuentas lo forman.
 
 ### 1.12 Contacto (RF-CON)
 
@@ -398,7 +401,7 @@ Origen: `firestore.rules`, `firebase.json`, `functions/src/access.ts`, `function
 - **RNF-SEG-01.** Las reglas de Firestore solo dejan a cada cuenta leer y escribir en `users/{uid}` y sus subcolecciones. Lo que no coincide con ninguna regla queda denegado.
 - **RNF-SEG-02.** Crear y modificar datos exige el acceso aprobado. Leer y borrar los propios datos se permite siempre, para que una cuenta sin acceso pueda llevárselos o eliminarlos.
 - **RNF-SEG-03.** Las subcolecciones permitidas son siete: tareas, borradores de tareas, evaluaciones, reuniones, correos, metas y proyectos. Las reuniones y los correos ya no los crea la app (ver 1.7), pero se siguen admitiendo para que la importación los traiga. El perfil solo admite sus campos conocidos (datos de la cuenta, aceptación de las condiciones y su versión, idioma, bienvenida, novedades vistas, áreas de la Rueda y funciones extra encendidas).
-- **RNF-SEG-04.** Las solicitudes de acceso, las marcas de administración, la configuración, las funciones extra de cada cuenta, la lista negra y el contador de mensajes solo los escriben las Cloud Functions. Ningún cliente puede escribirlos, tampoco la persona administradora.
+- **RNF-SEG-04.** Las solicitudes de acceso, las marcas de administración, la configuración, las funciones extra de cada cuenta, el último uso de cada cuenta, los totales de uso, la lista negra y el contador de mensajes solo los escriben las Cloud Functions. Ningún cliente puede escribirlos, tampoco la persona administradora.
 - **RNF-SEG-05.** Cada cuenta lee solo su propia solicitud de acceso y sus funciones extra, y la persona administradora, todas. Nadie lee desde la app la lista negra ni el contador de mensajes.
 - **RNF-SEG-06.** Las reglas reconocen a la persona administradora solo si existe su marca y el email guardado en ella coincide con el del token de quien lee.
 - **RNF-SEG-07.** La persona administradora solo puede leer los mensajes de contacto y cambiar su estado a nuevo, leído o cerrado. No puede escribir su contenido ni sus respuestas desde la app.
@@ -418,7 +421,7 @@ Origen: `firestore.rules`, `firebase.json`, `functions/src/access.ts`, `function
 
 Origen: `functions/src/accessLogic.ts`, `functions/src/calendarCleanup.ts`, `functions/src/featuresCleanup.ts`, `functions/src/feedbackLogic.ts`, `functions/src/feedbackCleanup.ts`, `functions/src/push.ts`, `functions/src/pushCleanup.ts`, `src/services/feedback.ts`, `src/components/LegalTexts.tsx`.
 
-- **RNF-PRI-01.** Los datos de cada cuenta solo son accesibles para ella (RNF-SEG-01). Para revisar una solicitud, la persona administradora solo ve el nombre, el email, la foto de perfil y el mensaje de la solicitud.
+- **RNF-PRI-01.** Los datos de cada cuenta solo son accesibles para ella (RNF-SEG-01). Para revisar una solicitud, la persona administradora solo ve el nombre, el email, la foto de perfil y el mensaje de la solicitud. De las cuentas con acceso ve también su último uso (RF-ADM-23).
 - **RNF-PRI-02.** Las Cloud Functions se ejecutan en la región `europe-west1` (Bélgica). La app informa de que los datos se guardan en Google Cloud en la Unión Europea (Bélgica).
 - **RNF-PRI-03.** Los emails de aviso a la persona administradora no llevan datos de quien escribe ni el contenido: se leen en la app. Los emails que envían las Cloud Functions son de texto plano.
 - **RNF-PRI-04.** Los registros (logs) de las funciones no incluyen datos personales ni el identificador de la cuenta.
@@ -426,9 +429,9 @@ Origen: `functions/src/accessLogic.ts`, `functions/src/calendarCleanup.ts`, `fun
 - **RNF-PRI-06.** De los adjuntos de los correos guardados antes de la 1.3.0 solo se guardaron el nombre y el tamaño: los archivos nunca salieron del dispositivo.
 - **RNF-PRI-07.** Las descargas (JSON e .ics) se generan en el navegador, sin pasar por ningún servidor. Los enlaces al calendario no conectan ninguna cuenta; la sincronización con Google Calendar (RF-GCA) es aparte y opcional.
 - **RNF-PRI-08.** El Top 10, las sugerencias, las estadísticas y las recomendaciones se calculan en el navegador.
-- **RNF-PRI-09.** La app no carga fuentes externas: usa la tipografía del sistema. No incluye herramientas de analítica ni de seguimiento.
+- **RNF-PRI-09.** La app no carga fuentes externas: usa la tipografía del sistema. No incluye herramientas de analítica ni de seguimiento de terceros; el uso propio que se guarda está en RF-ADM-25.
 - **RNF-PRI-10.** Las fotos de perfil se cargan sin enviar la página de origen (`referrerPolicy="no-referrer"`).
-- **RNF-PRI-11.** Al eliminar la cuenta se borran sus datos, su solicitud de acceso, sus funciones extra, su conexión con Google Calendar, sus mensajes, sus dispositivos y alarmas push y su marca de administración. Solo se conservan el email, si estaba bloqueado (con el identificador interno de la cuenta y la fecha del bloqueo), y las horas de los envíos de la última hora, ligadas solo al identificador interno, para que el límite de mensajes siga aplicándose. Ese registro de envíos no se borra después.
+- **RNF-PRI-11.** Al eliminar la cuenta se borran sus datos, su solicitud de acceso, sus funciones extra, su último uso (los totales de uso, que no dicen de quién son, se quedan), su conexión con Google Calendar, sus mensajes, sus dispositivos y alarmas push y su marca de administración. Solo se conservan el email, si estaba bloqueado (con el identificador interno de la cuenta y la fecha del bloqueo), y las horas de los envíos de la última hora, ligadas solo al identificador interno, para que el límite de mensajes siga aplicándose. Ese registro de envíos no se borra después.
 - **RNF-PRI-12.** Al cerrar sesión se borra la copia local de los datos (RF-CUE-18).
 - **RNF-PRI-13.** Cada cuenta puede descargar sus datos de la app en JSON en cualquier momento, también sin acceso aprobado (ver RF-CUE-15).
 - **RNF-PRI-14.** Las alarmas con CLAR cerrada son opcionales en cada dispositivo (consentimiento). Se guardan el token de cada dispositivo, su zona horaria y si quiere ver el nombre de la tarea y, de cada alarma pendiente, su hora, el nombre de la tarea y cuándo vence; de las enviadas, cuál fue. Por FCM y el servicio push del navegador solo viaja la hora de la alarma y cuándo vence, y el nombre de la tarea solo si el dispositivo lo pide. Los registros del servidor no llevan datos de la persona, solo recuentos y códigos de error.

@@ -2,6 +2,7 @@ import { calendarKeySecrets, disconnectCalendar } from './calendarCleanup';
 import { featuresDoc, forgetFeatures } from './featuresCleanup';
 import { forgetFeedback } from './feedbackCleanup';
 import { forgetPushData, forgetPushDevices } from './pushCleanup';
+import { forgetActivity } from './usageCleanup';
 import { adminAuth, adminDb } from './adminApp';
 import * as logger from 'firebase-functions/logger';
 import { defineSecret, defineString } from 'firebase-functions/params';
@@ -408,8 +409,8 @@ export const setAccessMode = onUserCall(
 );
 
 // Último paso para eliminar la cuenta: la borra de Auth y después sus datos, su solicitud de acceso, su marca de
-// administración, sus mensajes, sus dispositivos y alarmas de las notificaciones push, sus funciones extra y su conexión
-// con Google Calendar (la lista negra por email se conserva). Borrar la solicitud sin borrar la cuenta
+// administración, sus mensajes, sus dispositivos y alarmas de las notificaciones push, sus funciones extra, su último uso
+// y su conexión con Google Calendar (la lista negra por email se conserva). Borrar la solicitud sin borrar la cuenta
 // dejaría a una cuenta rechazada o retirada volver a entrar o a pedir acceso al momento, sin decisión de nadie: por
 // eso la cuenta va primero y si falla no se borra nada. Pide un inicio de sesión reciente, como Firebase para borrar
 // la cuenta desde el navegador.
@@ -429,6 +430,8 @@ export const forgetAccess = onUserCall(
       forgetPushData(auth.uid),
       forgetFeatures(auth.uid)
     ]);
+    // Después de borrar la solicitud de acceso: sin ella, un uso que llegue tarde ya no se apunta
+    await forgetActivity(auth.uid);
     // La conexión con Google Calendar, al final: se retira el permiso y no queda nada (el calendario «CLAR» se queda en
     // su cuenta de Google). Después de borrar la solicitud de acceso, así una sincronización que acabe tarde no deja nada
     await disconnectCalendar(auth.uid, { forget: true });
