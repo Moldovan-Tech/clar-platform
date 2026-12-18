@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useCallback, useMemo, useState, useEffect, useRef } from 'react';
+import { useCallback, useMemo, useState, useEffect, useRef } from 'react';
 import { retryableLazy } from './lazy';
 import { DeferredDialog, DeferredSection } from './components/Deferred';
 import type { User } from 'firebase/auth';

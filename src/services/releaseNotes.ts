@@ -24,6 +24,22 @@ const released = (year: number, month: number) => monthFormat.format(Date.UTC(ye
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '1.7.1',
+    month: released(2026, 12),
+    changes: [
+      messages(
+        {
+          title: 'Mantenimiento',
+          text: 'Componentes y herramientas actualizados, con sus arreglos de seguridad.'
+        },
+        {
+          title: 'Maintenance',
+          text: 'Components and tools updated, with their security fixes.'
+        }
+      )
+    ]
+  },
+  {
     version: '1.7.0',
     month: released(2026, 12),
     changes: [
