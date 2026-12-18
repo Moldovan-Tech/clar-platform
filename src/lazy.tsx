@@ -1,4 +1,4 @@
-import React, { lazy, type ComponentType } from 'react';
+import { lazy, type ComponentType } from 'react';
 
 // ¿Responde el servidor? Sin conexión no se recarga: la app abierta, con las tareas, sigue en pie
 const serverReachable = () =>

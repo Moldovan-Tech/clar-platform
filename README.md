@@ -303,6 +303,11 @@ La lista completa y numerada de lo que hace la app, con sus requisitos no funcio
 - **Documentación:** el motor de sugerencias usa frecuencia de términos (TF), no TF-IDF, como decía este README.
 - **Pruebas:** `usageLogic.test.ts` y `emulator/usage.test.ts` (Functions), `tests/unit/usage.test.ts` (también que la app y el servidor calculan los mismos periodos), las reglas y `tests/e2e/usage.spec.ts`.
 
+### Mantenimiento (1.7.1)
+
+- **Dependencias:** `vite` 8.4.4 (con `rolldown` 1.5.1), `websocket-driver` 0.8.3 en la app y las Functions, `cross-spawn` 7.1.2, `semver` 7.8.6 y 6.3.2, `ws` 8.23.3, `tar` 7.5.24 y `typescript-eslint` 8.76.0. Las dependencias de producción (`npm audit --omit=dev`) de la app y las Functions no tienen avisos. Quedan los de `firebase-tools` (`tar`, `glob`, `minimatch`, `uuid`, `@opentelemetry/core`), una herramienta de desarrollo: la versión 16 arregla los que quedan de `tar`, los de `uuid` y los de `@opentelemetry/core`, pero pide Java 25 para los emuladores.
+- **Servidor de desarrollo:** `npm run dev` escucha solo en este equipo (`127.0.0.1`), no en toda la red.
+
 ---
 
 ## 🛠️ Stack Tecnológico
