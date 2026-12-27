@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { FileDown, MoreHorizontal, Trash2 } from 'lucide-react';
+import { Copy, FileDown, MoreHorizontal, Trash2 } from 'lucide-react';
 import { TaskItem, TaskStatus } from '../types';
 import { buildCalendarEvent, buildIcs, googleCalendarUrl, outlookCalendarUrl } from '../services/calendar';
 import { TaskStatusSelect } from './TaskStatusSelect';
@@ -16,6 +16,8 @@ const m = messages(
     outlookWork: 'Outlook / Microsoft 365 (trabajo)',
     downloadIcs: 'Descargar .ics (Apple y otros)',
     needsDueDate: 'Pon una fecha límite para añadirla al calendario.',
+    duplicateFor: (title: string) => `Duplicar «${title}»`,
+    duplicate: 'Duplicar',
     downloadJsonFor: (title: string) => `Descargar «${title}» (JSON)`,
     downloadJson: 'Descargar (JSON)',
     deleteTask: (title: string) => `Eliminar «${title}»`,
@@ -32,6 +34,8 @@ const m = messages(
     outlookWork: 'Outlook / Microsoft 365 (work)',
     downloadIcs: 'Download .ics (Apple and others)',
     needsDueDate: 'Set a due date to add it to your calendar.',
+    duplicateFor: (title) => `Duplicate “${title}”`,
+    duplicate: 'Duplicate',
     downloadJsonFor: (title) => `Download “${title}” (JSON)`,
     downloadJson: 'Download (JSON)',
     deleteTask: (title) => `Delete “${title}”`,
@@ -48,16 +52,18 @@ interface TaskActionsMenuProps {
   blocked?: boolean;
   // Descarga la tarea con todos sus datos en JSON
   onDownload?: () => void;
+  // Abre el formulario con una copia de la tarea
+  onDuplicate?: () => void;
 }
 
 // Alto aproximado del panel: si no cabe debajo del botón (p. ej. sobre la barra inferior del móvil), se abre arriba
-const PANEL_HEIGHT = 340;
+const PANEL_HEIGHT = 390;
 
 const itemClass =
   'flex min-h-11 w-full items-center gap-2.5 px-3 text-left text-sm font-semibold text-slate-700 hover:bg-slate-50';
 const linkClass = 'flex min-h-10 w-full items-center px-3 text-left text-xs text-slate-700 hover:bg-slate-50';
 
-// Acciones de una tarea en un solo botón «⋯»: cambiar el estado, añadir al calendario, descargar y eliminar (editar
+// Acciones de una tarea en un solo botón «⋯»: cambiar el estado, añadir al calendario, duplicar, descargar y eliminar (editar
 // tiene su propio botón en la tarjeta).
 // Es un panel desplegable (no un menú ARIA): se recorre con Tab y se cierra con Escape o tocando fuera.
 export const TaskActionsMenu: React.FC<TaskActionsMenuProps> = ({
@@ -65,7 +71,8 @@ export const TaskActionsMenu: React.FC<TaskActionsMenuProps> = ({
   onChangeStatus,
   onDelete,
   blocked = false,
-  onDownload
+  onDownload,
+  onDuplicate
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [openUp, setOpenUp] = useState(false);
@@ -202,6 +209,18 @@ export const TaskActionsMenu: React.FC<TaskActionsMenuProps> = ({
               <p className="px-3 pb-1 text-xs text-slate-600">{m.needsDueDate}</p>
             )}
           </div>
+
+          {onDuplicate && (
+            <button
+              type="button"
+              onClick={act(onDuplicate)}
+              aria-label={m.duplicateFor(task.title)}
+              className={`${itemClass} border-t border-slate-100`}
+            >
+              <Copy className="h-4 w-4 text-indigo-600" aria-hidden="true" />
+              {m.duplicate}
+            </button>
+          )}
 
           {onDownload && (
             <button

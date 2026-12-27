@@ -680,6 +680,8 @@ export default function App({ user, services, isAdmin = false }: AppProps) {
   // Modales
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<TaskItem | null>(null);
+  // DUPLICAR: el formulario se abre como tarea nueva con los datos de esta
+  const [duplicatingTask, setDuplicatingTask] = useState<TaskItem | null>(null);
   const [newTaskIsSomeday, setNewTaskIsSomeday] = useState(false);
   const [newTaskGoalId, setNewTaskGoalId] = useState<string | undefined>();
   const [newTaskProjectId, setNewTaskProjectId] = useState<string | undefined>();
@@ -833,6 +835,7 @@ export default function App({ user, services, isAdmin = false }: AppProps) {
   const openNewTask = (options?: { someday?: boolean; goalId?: string; project?: Project }) => {
     setEditingTask(null);
     setContinuingDraft(null);
+    setDuplicatingTask(null);
     setNewTaskIsSomeday(Boolean(options?.someday));
     setNewTaskGoalId(options?.project?.goalId ?? options?.goalId);
     setNewTaskProjectId(options?.project?.id);
@@ -848,6 +851,7 @@ export default function App({ user, services, isAdmin = false }: AppProps) {
     document.getElementById(DRAFTS_BUTTON_ID)?.focus();
     setIsDraftsOpen(false);
     setEditingTask(null);
+    setDuplicatingTask(null);
     setContinuingDraft(draft);
     setIsTaskModalOpen(true);
   };
@@ -1014,6 +1018,19 @@ export default function App({ user, services, isAdmin = false }: AppProps) {
 
   // DESCARGAS EN JSON: una tarea, una meta o un proyecto, con todos sus datos y lo que hace falta para entenderlos
   const exportContext = () => ({ tasks, goals, projects, areas: wheelAreas, version: __APP_VERSION__ });
+  // Editar: el formulario solo con la tarea (sin borrador ni copia de antes)
+  const openEditTask = (task: TaskItem) => {
+    setContinuingDraft(null);
+    setDuplicatingTask(null);
+    setEditingTask(task);
+    setIsTaskModalOpen(true);
+  };
+  const handleDuplicateTask = (task: TaskItem) => {
+    setEditingTask(null);
+    setContinuingDraft(null);
+    setDuplicatingTask(task);
+    setIsTaskModalOpen(true);
+  };
   const handleDownloadTask = (task: TaskItem) =>
     downloadJson(exportFilename('tarea', task.title), taskExport(task, exportContext()));
   const handleDownloadGoal = (goal: Goal) =>
@@ -1469,8 +1486,7 @@ export default function App({ user, services, isAdmin = false }: AppProps) {
   });
   const openAlarmTask = (task: TaskItem) => {
     setAlarmAlerts((list) => list.filter((a) => a.task.id !== task.id));
-    setEditingTask(task);
-    setIsTaskModalOpen(true);
+    openEditTask(task);
   };
   // La alarma pulsada se abre cuando lo haría el acceso directo y su tarea ha llegado. Si mientras tanto se abre otro
   // formulario, o la tarea ya no está (confirmado por el servidor), se descarta
@@ -1585,10 +1601,8 @@ export default function App({ user, services, isAdmin = false }: AppProps) {
                 onChangeStatus={handleChangeStatus}
                 onDeleteTask={handleDeleteTask}
                 onDownloadTask={handleDownloadTask}
-                onEditTask={(task) => {
-                  setEditingTask(task);
-                  setIsTaskModalOpen(true);
-                }}
+                onDuplicateTask={handleDuplicateTask}
+                onEditTask={openEditTask}
                 onOpenNewTask={openNewTask}
                 onOpenArchive={() => setIsArchiveOpen(true)}
               />
@@ -1603,10 +1617,7 @@ export default function App({ user, services, isAdmin = false }: AppProps) {
                   onOccurrenceStatus={handleOccurrenceStatus}
                   onDeleteOccurrence={handleDeleteOccurrence}
                   onDeleteRepeat={handleDeleteRepeat}
-                  onEditTask={(task) => {
-                    setEditingTask(task);
-                    setIsTaskModalOpen(true);
-                  }}
+                  onEditTask={openEditTask}
                 />
               </DeferredSection>
             )}
@@ -1643,10 +1654,7 @@ export default function App({ user, services, isAdmin = false }: AppProps) {
                   onOpenProject={(project) => openProject(project.id)}
                   onNewProject={(goal) => setProjectEditor({ goalId: goal.id })}
                   onDownloadGoal={handleDownloadGoal}
-                  onEditTask={(task) => {
-                    setEditingTask(task);
-                    setIsTaskModalOpen(true);
-                  }}
+                  onEditTask={openEditTask}
                   onOpenWheel={() => navigate('wheel')}
                 />
               </DeferredSection>
@@ -1666,12 +1674,10 @@ export default function App({ user, services, isAdmin = false }: AppProps) {
                   onSetProjectStatus={handleSetProjectStatus}
                   onAddTask={(project) => openNewTask({ project })}
                   onChangeTaskStatus={handleChangeStatus}
-                  onEditTask={(task) => {
-                    setEditingTask(task);
-                    setIsTaskModalOpen(true);
-                  }}
+                  onEditTask={openEditTask}
                   onDeleteTask={(task) => handleDeleteTask(task.id)}
                   onDownloadTask={handleDownloadTask}
+                  onDuplicateTask={handleDuplicateTask}
                   onDownloadProject={handleDownloadProject}
                   onOpenGoals={() => navigate('goals')}
                 />
@@ -1832,6 +1838,7 @@ export default function App({ user, services, isAdmin = false }: AppProps) {
             setEditingTask(null);
             setDictateNewTask(false);
             setContinuingDraft(null);
+            setDuplicatingTask(null);
           }}
           draft={continuingDraft}
           onSaveDraft={handleSaveDraft}
@@ -1842,6 +1849,7 @@ export default function App({ user, services, isAdmin = false }: AppProps) {
           initialProjectId={newTaskProjectId}
           autoDictate={dictateNewTask}
           editingTask={editingTask}
+          copyOf={duplicatingTask}
           goals={goals}
           projects={projects}
           tasks={tasks}

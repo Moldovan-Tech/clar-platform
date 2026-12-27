@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useModalFocus } from '../hooks/useModalFocus';
 import { useDiscardGuard } from '../hooks/useDiscardGuard';
 import {
@@ -33,6 +33,7 @@ import {
   nextOccurrence,
   nthOfMonth,
   repeatUnit,
+  repeatsFromCompletion,
   sameRule,
   toDateString,
   withSkip
@@ -69,6 +70,7 @@ const m = messages(
     startAfterDueTime: 'La hora de inicio no puede ser posterior a la hora límite.',
     editTask: 'Editar la tarea',
     newTask: 'Nueva tarea',
+    duplicateTask: 'Duplicar la tarea',
     subtitle: 'Empieza por un verbo: así sabrás exactamente qué hacer.',
     close: 'Cerrar',
     list: 'Lista',
@@ -213,6 +215,7 @@ const m = messages(
     startAfterDueTime: "The start time can't be after the due time.",
     editTask: 'Edit task',
     newTask: 'New task',
+    duplicateTask: 'Duplicate task',
     subtitle: "Start with a verb: that way you'll know exactly what to do.",
     close: 'Close',
     list: 'List',
@@ -387,6 +390,9 @@ interface TaskModalProps {
   // null: se cerró sin nada escrito (un borrador que se vació deja de serlo)
   onSaveDraft?: (form: TaskFormValues | null) => void;
   editingTask?: TaskItem | null;
+  // Duplicar: una tarea nueva que parte de los datos de esta (sin su historial de observaciones). Al guardarla se crea
+  // otra tarea, pendiente; la original no cambia
+  copyOf?: TaskItem | null;
   // Metas a las que se puede vincular la tarea (el área de la Rueda se hereda de la meta)
   goals: Goal[];
   // Todas las tareas: de cuál puede depender esta y cuáles esperan a ella
@@ -461,6 +467,23 @@ const formFor = (
         repeatFromCompletion: false
       };
 
+// DUPLICAR: el formulario de la original sin sus notas. Si se repite y su repetición actual ya pasó, la copia empieza en
+// la siguiente que aún no ha vencido (o hoy, si se repite contando desde que se hace): no nace vencida
+const copyFormFor = (task: TaskItem, initialContext: ListContext): TaskFormValues => {
+  const form = { ...formFor(task, initialContext, false, undefined, undefined), observations: [] };
+  const rec = task.recurrence;
+  const today = toDateString(new Date());
+  if (!rec || !form.startDate || form.startDate >= today) return form;
+  const start = repeatsFromCompletion(rec) ? today : nextOccurrence(form.startDate, rec, new Date(), task.dueTime);
+  return start ? { ...form, startDate: start } : form;
+};
+
+// El título del formulario crece con su texto. Con box-sizing border-box, el alto incluye los bordes (scrollHeight no)
+const fitHeight = (el: HTMLTextAreaElement) => {
+  el.style.height = 'auto';
+  el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`;
+};
+
 // Si el formulario tiene algo escrito o elegido que valga la pena guardar como borrador (la lista, la prioridad o la
 // meta de partida no cuentan)
 const hasContent = (form: TaskFormValues) =>
@@ -491,6 +514,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
   draft = null,
   onSaveDraft,
   editingTask,
+  copyOf = null,
   goals,
   tasks,
   projects,
@@ -566,10 +590,12 @@ export const TaskModal: React.FC<TaskModalProps> = ({
     () =>
       draft && !editingTask
         ? { ...formFor(null, initialContext, false, undefined, undefined), ...draft.form }
-        : formFor(editingTask, initialContext, initialSomeday, initialGoalId, initialProjectId),
+        : copyOf && !editingTask
+          ? copyFormFor(copyOf, initialContext)
+          : formFor(editingTask, initialContext, initialSomeday, initialGoalId, initialProjectId),
     // isOpen: cada vez que se abre, el formulario vuelve a empezar
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [isOpen, editingTask, draft, initialContext, initialSomeday, initialGoalId, initialProjectId]
+    [isOpen, editingTask, draft, copyOf, initialContext, initialSomeday, initialGoalId, initialProjectId]
   );
 
   // Inicializar o limpiar al abrir modal
@@ -623,9 +649,9 @@ export const TaskModal: React.FC<TaskModalProps> = ({
       );
       setOverrideSyntaxWarning(true);
     } else {
-      // Un borrador abre «Más opciones» si usa alguno de sus campos
+      // Un borrador o una copia abre «Más opciones» si usa alguno de sus campos
       setShowMore(
-        draft
+        draft || copyOf
           ? Boolean(
               form.description ||
               form.estimateMinutes ||
@@ -641,9 +667,10 @@ export const TaskModal: React.FC<TaskModalProps> = ({
       );
       setNlpResult(null);
       setTouched({});
-      setOverrideSyntaxWarning(false);
+      // Una copia sin cambios no vuelve a preguntar por la redacción (como al editar la original); escribir lo reinicia
+      setOverrideSyntaxWarning(Boolean(copyOf) && !draft);
     }
-  }, [initialForm, editingTask, initialSomeday, draft]);
+  }, [initialForm, editingTask, initialSomeday, draft, copyOf]);
 
   // CAMBIOS SIN GUARDAR: lo que hay en el formulario frente a como se abrió
   const currentForm: TaskFormValues = {
@@ -850,15 +877,17 @@ export const TaskModal: React.FC<TaskModalProps> = ({
   const anchor = toLocalDate(seriesStart);
   // Los anclajes de la regla (día del mes, N.º día de la semana) salen del inicio de la serie. Al editar una
   // repetición que cayó en el último día de un mes más corto (p. ej. el 28 de febrero de una serie del día 31),
-  // se conserva el día de la serie mientras no se cambie el inicio ni la frecuencia.
+  // se conserva el día de la serie mientras no se cambie el inicio ni la frecuencia. Una copia conserva también el día
+  // de la original (no las fechas saltadas: storedRecurrence es solo la de la tarea que se edita)
   const storedRecurrence = editingTask?.recurrence;
+  const ruleSource = (editingTask ?? (draft ? null : copyOf))?.recurrence;
   const keepsStoredDay = Boolean(
-    storedRecurrence?.monthDay &&
-    editingTask?.dueDate &&
-    startDate === editingTask.dueDate &&
-    repeatFrequency === storedRecurrence.frequency
+    ruleSource?.monthDay &&
+    initialForm.startDate &&
+    startDate === initialForm.startDate &&
+    repeatFrequency === ruleSource.frequency
   );
-  const anchorDay = keepsStoredDay ? storedRecurrence!.monthDay! : anchor.getDate();
+  const anchorDay = keepsStoredDay ? ruleSource!.monthDay! : anchor.getDate();
   const monthlyLabel = (mode: MonthlyMode) =>
     capitalize(monthlyDayText(mode, anchorDay, anchor.getDay(), nthOfMonth(anchor)));
   const monthlyOptions: { mode: MonthlyMode; label: string }[] = [
@@ -986,6 +1015,26 @@ export const TaskModal: React.FC<TaskModalProps> = ({
   const dialogRef = useRef<HTMLDivElement>(null);
   useModalFocus(isOpen, dialogRef, requestClose);
 
+  // TÍTULO: crece hacia abajo con el texto para que se vea entero en pantallas estrechas (un campo de una línea solo
+  // dejaba ver un trozo). Se recalcula al escribir y al cambiar el ancho (girar el móvil)
+  const titleRef = useRef<HTMLTextAreaElement>(null);
+  useLayoutEffect(() => {
+    if (titleRef.current) fitHeight(titleRef.current);
+  }, [title, isOpen]);
+  // Y cuando cambia su ancho (girar el móvil, el micrófono que aparece, las fuentes que cargan)
+  useEffect(() => {
+    const el = titleRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    let width = el.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (el.clientWidth === width) return;
+      width = el.clientWidth;
+      fitHeight(el);
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [isOpen]);
+
   if (!isOpen) return null;
 
   return (
@@ -1005,7 +1054,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
           <div>
             <h2 id="task-modal-title" className="flex items-center gap-2 text-base font-bold text-slate-900">
               <ListPlus className="h-5 w-5 text-indigo-600" />
-              {editingTask ? m.editTask : m.newTask}
+              {editingTask ? m.editTask : copyOf && !draft ? m.duplicateTask : m.newTask}
             </h2>
             <p className="mt-0.5 text-xs text-slate-500">{m.subtitle}</p>
           </div>
@@ -1096,21 +1145,39 @@ export const TaskModal: React.FC<TaskModalProps> = ({
             </p>
 
             <div className="relative flex flex-wrap items-center gap-1">
-              <input
+              {/* Sigue siendo una sola línea de texto: Enter guarda (como en un campo normal) y los saltos de línea pegados
+                  pasan a ser espacios */}
+              <textarea
+                ref={titleRef}
                 id="task-title"
+                rows={1}
                 maxLength={2_000}
                 aria-describedby="task-title-hint"
-                type="text"
                 value={title}
+                enterKeyHint="done"
+                aria-multiline="false"
+                onKeyDown={(e) => {
+                  // Enter que confirma una composición (japonés, chino…): Safari lo da con isComposing falso y 229
+                  if (e.key !== 'Enter' || e.nativeEvent.isComposing || e.keyCode === 229) return;
+                  e.preventDefault();
+                  handleSubmit(e);
+                }}
                 onChange={(e) => {
-                  setTitle(e.target.value);
+                  const el = e.target;
+                  const value = el.value.replace(/\s*[\r\n]+\s*/g, ' ');
+                  // Al quitar saltos de línea pegados, el cursor se queda donde estaba (no salta al final)
+                  if (value !== el.value) {
+                    const caret = Math.max(0, value.length - (el.value.length - el.selectionEnd));
+                    requestAnimationFrame(() => el.setSelectionRange(caret, caret));
+                  }
+                  setTitle(value);
                   setOverrideSyntaxWarning(false);
                   setTypedTitle((n) => n + 1);
                   setVoiceParsed(null);
                 }}
                 onBlur={() => setTouched({ ...touched, title: true })}
                 placeholder={m.titlePlaceholder}
-                className={`min-w-0 flex-1 rounded-xl border px-3.5 py-2.5 text-sm transition-all focus:ring-2 focus:outline-none ${
+                className={`min-w-0 flex-1 resize-none overflow-hidden rounded-xl border px-3.5 py-2.5 text-sm leading-snug [overflow-wrap:anywhere] transition-all focus:ring-2 focus:outline-none ${
                   touched.title && (isTitleEmpty || isTitleTooLong || isSyntaxInvalid)
                     ? 'border-red-400 bg-red-50/20 focus:ring-red-400'
                     : syntaxResult.isValid

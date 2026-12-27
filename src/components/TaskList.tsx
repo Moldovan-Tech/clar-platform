@@ -158,6 +158,7 @@ interface TaskListProps {
   onDeleteTask: (id: string) => void;
   onEditTask: (task: TaskItem) => void;
   onDownloadTask: (task: TaskItem) => void;
+  onDuplicateTask: (task: TaskItem) => void;
   onOpenNewTask: (options?: { someday?: boolean }) => void;
   onOpenArchive: () => void;
 }
@@ -175,6 +176,7 @@ export const TaskList: React.FC<TaskListProps> = ({
   onDeleteTask,
   onEditTask,
   onDownloadTask,
+  onDuplicateTask,
   onOpenNewTask,
   onOpenArchive
 }) => {
@@ -323,7 +325,8 @@ export const TaskList: React.FC<TaskListProps> = ({
     onChangeStatus,
     onEdit: onEditTask,
     onDelete: (task: TaskItem) => onDeleteTask(task.id),
-    onDownload: onDownloadTask
+    onDownload: onDownloadTask,
+    onDuplicate: onDuplicateTask
   };
 
   // Botón al final de la lista para añadir otra tarea sin volver arriba

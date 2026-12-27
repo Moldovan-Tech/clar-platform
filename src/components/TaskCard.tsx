@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowDown, Bell, Check, Flame, Lock, Pencil, Scale, Sparkles, Sprout, Target, Timer, Zap } from 'lucide-react';
 import { Goal, TaskItem, TaskPriority, TaskStatus } from '../types';
 import {
@@ -31,7 +31,9 @@ const m = messages(
     goal: 'Meta:',
     waitingFor: (title: string) => `Bloqueada: espera a «${title}»`,
     edit: (title: string) => `Editar «${title}»`,
-    editTitle: 'Editar'
+    editTitle: 'Editar',
+    showMore: 'Ver más',
+    showLess: 'Ver menos'
   },
   {
     lowered: (original) =>
@@ -47,7 +49,9 @@ const m = messages(
     goal: 'Goal:',
     waitingFor: (title) => `Blocked: waiting for “${title}”`,
     edit: (title) => `Edit “${title}”`,
-    editTitle: 'Edit'
+    editTitle: 'Edit',
+    showMore: 'Show more',
+    showLess: 'Show less'
   }
 );
 
@@ -69,6 +73,8 @@ interface TaskCardProps {
   onDelete: (task: TaskItem) => void;
   // Descarga la tarea con todos sus datos en JSON
   onDownload?: (task: TaskItem) => void;
+  // Abre el formulario con una copia de la tarea
+  onDuplicate?: (task: TaskItem) => void;
 }
 
 const PRIORITY_STYLE: Record<TaskPriority, { className: string; Icon: typeof Flame; iconClass: string }> = {
@@ -140,6 +146,49 @@ const StatusBadge: React.FC<{ status: TaskStatus }> = ({ status }) => {
   );
 };
 
+// Descripción en dos líneas; si no cabe, «Ver más» la despliega entera (en el móvil no hay otra forma de leerla sin
+// abrir la tarea)
+// Se vuelve a medir cuando cambia su tamaño: el ancho (girar el móvil), el tamaño del texto (Accesibilidad) o las fuentes
+const Description: React.FC<{ text: string; taskTitle: string }> = ({ text, taskTitle }) => {
+  const ref = useRef<HTMLParagraphElement>(null);
+  const id = useId();
+  const [expanded, setExpanded] = useState(false);
+  const [clamped, setClamped] = useState(false);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || expanded) return;
+    const measure = () => setClamped(el.scrollHeight > el.clientHeight + 1);
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [text, expanded]);
+  return (
+    <div>
+      <p
+        ref={ref}
+        id={id}
+        className={`text-xs leading-relaxed break-words whitespace-pre-line text-slate-600 ${expanded ? '' : 'line-clamp-2'}`}
+      >
+        {text}
+      </p>
+      {(clamped || expanded) && (
+        <button
+          type="button"
+          onClick={() => setExpanded((e) => !e)}
+          aria-expanded={expanded}
+          aria-controls={id}
+          title={taskTitle}
+          className="mt-0.5 min-h-6 text-[11px] font-semibold text-indigo-700 hover:underline"
+        >
+          {expanded ? m.showLess : m.showMore}
+        </button>
+      )}
+    </div>
+  );
+};
+
 // Título como botón: se ve como texto y abre la edición
 const titleButton =
   'cursor-pointer text-left [overflow-wrap:anywhere] hover:underline focus-visible:underline decoration-slate-400 underline-offset-2';
@@ -161,7 +210,8 @@ export const TaskCard: React.FC<TaskCardProps> = ({
   onChangeStatus,
   onEdit,
   onDelete,
-  onDownload
+  onDownload,
+  onDuplicate
 }) => {
   const { label: areaName } = useAreas();
   // El color de plazo sustituye al color base: con las dos clases, el orden del CSS decidiría cuál gana
@@ -210,8 +260,9 @@ export const TaskCard: React.FC<TaskCardProps> = ({
           {/* El título abre la edición */}
           {variant === 'peripheral' ? (
             <p className={`min-w-0 text-sm ${isToday ? 'font-bold' : ''} ${titleColor('text-slate-700')}`}>
-              <button type="button" onClick={() => onEdit(task)} className={`${titleButton} block max-w-full truncate`}>
-                {task.title}
+              {/* Hasta tres líneas (antes una, cortada): el título entero se ve al abrir la tarea */}
+              <button type="button" onClick={() => onEdit(task)} className={`${titleButton} block max-w-full`}>
+                <span className="line-clamp-3">{task.title}</span>
               </button>
             </p>
           ) : (
@@ -225,9 +276,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({
           )}
         </div>
 
-        {variant !== 'peripheral' && task.description && (
-          <p className="line-clamp-2 text-xs leading-relaxed break-words text-slate-600">{task.description}</p>
-        )}
+        {variant !== 'peripheral' && task.description && <Description text={task.description} taskTitle={task.title} />}
 
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
           <TaskDates task={task} now={now} />
@@ -274,6 +323,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({
         onDelete={() => onDelete(task)}
         blocked={Boolean(blocker)}
         onDownload={onDownload ? () => onDownload(task) : undefined}
+        onDuplicate={onDuplicate ? () => onDuplicate(task) : undefined}
       />
     </li>
   );

@@ -37,6 +37,7 @@ interface ProjectsViewProps {
   onEditTask: (task: TaskItem) => void;
   onDeleteTask: (task: TaskItem) => void;
   onDownloadTask: (task: TaskItem) => void;
+  onDuplicateTask: (task: TaskItem) => void;
   onDownloadProject: (project: Project) => void;
   onOpenGoals: () => void;
 }
@@ -205,6 +206,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
   onEditTask,
   onDeleteTask,
   onDownloadTask,
+  onDuplicateTask,
   onDownloadProject,
   onOpenGoals
 }) => {
@@ -333,6 +335,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
                   onEdit={onEditTask}
                   onDelete={onDeleteTask}
                   onDownload={onDownloadTask}
+                  onDuplicate={onDuplicateTask}
                 />
               ))}
             </ol>
