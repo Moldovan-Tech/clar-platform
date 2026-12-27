@@ -24,6 +24,32 @@ const released = (year: number, month: number) => monthFormat.format(Date.UTC(ye
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '1.8.0',
+    month: released(2026, 12),
+    changes: [
+      messages(
+        {
+          title: 'Duplicar una tarea',
+          text: '«Duplicar», en el menú «⋯» de la tarea, abre una tarea nueva con sus datos para cambiar lo que haga falta antes de guardarla.'
+        },
+        {
+          title: 'Duplicate a task',
+          text: '“Duplicate”, in the task’s “⋯” menu, opens a new task with its details so you can change what you need before saving it.'
+        }
+      ),
+      messages(
+        {
+          title: 'Textos largos, enteros',
+          text: 'El título se ve entero al escribirlo o editarlo, también en el móvil. En la lista, las tareas a partir de la 11 muestran hasta tres líneas del título, y «Ver más» despliega la descripción.'
+        },
+        {
+          title: 'Long texts, in full',
+          text: 'The title shows in full while you write or edit it, on your phone too. In the list, tasks from number 11 on show up to three lines of the title, and “Show more” unfolds the description.'
+        }
+      )
+    ]
+  },
+  {
     version: '1.7.1',
     month: released(2026, 12),
     changes: [
